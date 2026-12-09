@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>minds-destiny 🔮</title>
+<meta name="apple-mobile-web-app-title" content="minds-destiny">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8b5cf6">
+<link rel="manifest" href="./manifest.json?v=1.7-1796822287703">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=1.7-1796822287703">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.7-1796822287703">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=1.7-1796822287703">
+<style>
+  body { margin:0; font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#fff; color:#111; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; text-align:center; }
+  .icon { width:120px; height:120px; background:#8b5cf6; border-radius:28px; display:flex; align-items:center; justify-content:center; font-size:64px; box-shadow:0 8px 24px rgba(0,0,0,0.15); }
+  h1 { margin:24px 0 8px; font-size:28px; font-weight:900; }
+  p { opacity:0.6; font-size:14px; }
+  .badge { margin-top:16px; padding:6px 12px; background:#8b5cf6; color:#fff; border-radius:999px; font-size:12px; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="icon">🔮</div>
+<h1>minds-destiny</h1>
+<p>준비 중입니다. 곧 코드가 들어갑니다.</p>
+<p>첫명령 프롬프트로 코드를 받고, 코드 다운으로 넣어주세요.</p>
+<div class="badge">#8b5cf6 🔮</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(r=>console.log('SW ok', r.scope)).catch(e=>console.log('SW fail', e)));
+}
+</script>
+</body>
+</html>
