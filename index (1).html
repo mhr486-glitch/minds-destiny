@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!--
+  기질과 사주 · 버전 규칙
+  이 파일의 코드를 새로 생성(수정)할 때마다 아래 <h1> 안의 버전(class="ver")을 0.1씩 올린다.
+  예: v.1.0 → v.1.1 → v.1.2 ... (큰 개편은 v.2.0)
+  변경 기록:
+  v.1.0 음력 입력, 성별·대운, 버전 표기 추가
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기질과 사주</title>
+<meta name="claude:search" content="Cloninger 기질·성격 이론을 바탕으로 한 42문항 간이 검사와 생년월일시로 계산한 사주 명식을 나란히 놓고 함께 풀이하는 앱. 문항에 답하고 생일과 출생 시간을 넣으면 사주 네 기둥과 오행 분포, 기질 유형, 두 관점이 겹치고 갈리는 지점을 카드로 보여준다. 오방색 명식표와 막대 그래프로 구성된 성격 풀이 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, reflective, calm: a personal reading, not a fortune-teller's stall
+   IDEA a printed 명식표 (four-pillar chart card) laid beside a psychologist's TCI profile sheet
+   PICTURE the four pillars drawn large as 오방색 tiles, with the TCI profile bars under them
+   COLOUR white ground, ink black, five element colours (목 green, 화 red, 토 ochre, 금 slate, 수 navy) as the only hues
+   TYPE Nanum Myeongjo for hanja and titles + Noto Sans KR for text
+   LAYOUT laptop: inputs column left (340px), chart and reading right; phone: title, pillars, inputs, reading */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#17181a,#ecebe8);--mute:light-dark(#5d6066,#a3a6ab);--line:light-dark(#e2e1dd,#2c2e31);--panel:light-dark(#f6f5f2,#1b1c1e);
+--wood:light-dark(#2e7d4f,#5cbf86);--fire:light-dark(#cc3b2b,#f0705f);--earth:light-dark(#b8860b,#e2b44a);--metal:light-dark(#6b7280,#b4bac4);--water:light-dark(#1f3a68,#7d9fd8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Nanum Myeongjo",serif;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,4.4vw,44px);text-wrap:balance}
+.ver{font-size:.36em;font-weight:600;color:var(--mute);letter-spacing:.02em;vertical-align:middle;margin-left:.35em;white-space:nowrap}
+h2{font-size:24px;margin-bottom:14px}
+h3{font-size:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:28px;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:36px;align-items:start}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
+@media(min-width:901px){form{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:700;margin-bottom:6px;font-size:15px}
+label{font-size:14px;color:var(--mute)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=date],input[type=time],input[type=number]{width:100%;font:16px "Noto Sans KR",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--water)}
+.sl{display:grid;grid-template-columns:7.2em minmax(0,1fr) 2.6em;align-items:center;gap:8px}
+.sl span{font-size:14px;color:var(--ink)}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+.sub{font-size:13px;color:var(--mute);margin:0}
+button{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+.opts label{word-break:keep-all}
+button.ghost{background:transparent;color:var(--ink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+/* pillars */
+.chart{border:2px solid var(--ink);border-radius:4px}
+.chart-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-bottom:1px solid var(--ink);font-size:14px}
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pil{border-left:1px solid var(--line);text-align:center;padding:10px 6px 14px}
+.pil:first-child{border-left:0}
+.pil .lab{font-size:13px;color:var(--mute)}
+.pil .gods{font-size:13px;color:var(--mute);min-height:1.4em}
+.ch{display:grid;place-items:center;margin:6px auto;width:min(100%,104px);aspect-ratio:1;border-radius:6px;color:#fff;font:800 clamp(34px,6vw,56px)/1 "Nanum Myeongjo",serif;position:relative}
+.ch small{position:absolute;right:6px;bottom:4px;font:500 12px "Noto Sans KR",sans-serif;opacity:.9}
+.ch.empty{background:transparent!important;border:1px dashed var(--line);color:var(--mute);font-size:28px}
+.pil.day .ch{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.e0{background:var(--wood)}.e1{background:var(--fire)}.e2{background:var(--earth)}.e3{background:var(--metal)}.e4{background:var(--water)}
+:root[data-theme=dark] .ch,.dk .ch{color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ch{color:#111}}
+.warn{margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--fire)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:28px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:14px}
+.track{height:14px;background:var(--panel);border-radius:3px;position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.mid{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--mute);left:50%}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+section{margin-top:40px}
+.lead{font-size:18px;line-height:1.65;border-left:3px solid var(--ink);padding-left:16px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg)}
+.card h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font:500 12px "Noto Sans KR",sans-serif;padding:2px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.t-same{color:var(--wood)}.t-diff{color:var(--fire)}.t-mid{color:var(--mute)}
+.card p{margin:8px 0 0;font-size:15px}
+.meta{font-size:13px;color:var(--mute);margin-top:6px}
+.note{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:40px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a,.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
+.tabs a[aria-current=page],.btnlink{background:var(--ink);color:var(--bg)}
+.cta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px;padding:12px 16px;margin-bottom:24px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.quiz{max-width:860px}
+.qbar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.prog{height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--wood);transition:width .2s}
+.qs{list-style:none;margin:16px 0 24px;padding:0;counter-reset:q}
+.qs li{counter-increment:q;padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.qs li p{margin:0;font-size:17px}
+.qs li p::before{content:counter(q) ". ";font-weight:700;color:var(--mute)}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.opts label{display:grid;place-items:center;min-height:44px;padding:4px;border:1px solid var(--line);border-radius:6px;color:var(--ink);font-size:13px;text-align:center;cursor:pointer;line-height:1.25}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts input:checked+span{font-weight:700}
+.opts label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts label:has(input:focus-visible){outline:3px solid var(--water);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.prog div{transition:none}}
+@media(max-width:600px){.qbar{grid-template-columns:minmax(0,1fr) auto}.prog{grid-column:1/-1;grid-row:2}.opts label{font-size:12px}}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg label{display:grid;place-items:center;min-height:40px;color:var(--ink);font-size:14px;cursor:pointer;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:700}
+.seg label:has(input:focus-visible){outline:3px solid var(--water);outline-offset:-3px}
+.row3{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+.lnote{font-size:13px;margin:0;color:var(--mute)}.lnote.bad{color:var(--fire)}
+.dw{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(70px,1fr);gap:6px;overflow-x:auto;padding:4px 2px 10px}
+.dwc{text-align:center;border:1px solid var(--line);border-radius:6px;padding:6px 4px}
+.dwc.now{border:2px solid var(--ink)}
+.dwc .age{font-weight:700;font-size:15px}
+.dwc .yr,.dwc .gods{font-size:12px;color:var(--mute)}
+.dwc .ch{width:100%;max-width:54px;font-size:26px;margin:4px auto}
+.dwc .ch small{display:none}
+.dwc .badge{font-size:11px;font-weight:700;color:var(--fire);min-height:1.3em}
+.toast{font-size:14px;color:var(--wood);min-height:1.4em}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.pil{padding-inline:2px}.ch small{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>기질과 사주, 함께 읽기 <span class="ver">v.1.0</span></h1>
+      <p>42문항 기질·성격 간이 검사에 답하고 생년월일시(양력·음력)를 넣으면 사주 명식과 대운 흐름을 함께 보여 주고, 사주 명식과 검사 결과를 나란히 놓고 두 관점이 같은 이야기를 하는 곳과 엇갈리는 곳을 짚어 드립니다.</p>
+    </div>
+    <nav class="tabs" aria-label="화면 전환"><a href="#test" id="tabTest">1. 간이 검사</a><a href="#result" id="tabRes">2. 풀이 보기</a></nav>
+  </header>
+
+  <section id="quiz" class="quiz" hidden>
+    <div class="qbar"><div><strong id="qCount">0 / 42</strong> 문항 응답</div><div class="prog"><div id="qProg"></div></div><button type="button" id="qDone" disabled>결과 보기</button></div>
+    <p class="sub">평소의 나에 가장 가까운 답을 고르세요. 정답은 없고, 5분 정도 걸립니다. 이 검사는 Cloninger의 기질·성격 이론을 바탕으로 새로 만든 문항이며 공식 TCI가 아닙니다.</p>
+    <ol class="qs" id="qs"></ol>
+    <div class="btns"><button type="button" id="qDone2" disabled>결과 보기</button><button type="button" class="ghost" id="qClear">응답 모두 지우기</button></div>
+  </section>
+
+  <div class="cta" id="cta"><span id="ctaTxt">아래는 예시 결과입니다. 간이 검사에 답하면 내 점수로 바뀝니다.</span><a href="#test" class="btnlink">간이 검사 시작</a></div>
+
+  <div class="grid" id="resView">
+    <form id="f" autocomplete="off">
+      <fieldset>
+        <legend>출생 정보</legend>
+        <div class="seg" role="radiogroup" aria-label="달력 종류"><label><input type="radio" name="cal" id="calS" value="S" checked><span>양력</span></label><label><input type="radio" name="cal" id="calL" value="L"><span>음력</span></label></div>
+        <div id="solarBox"><label for="bd">생년월일 (양력)</label><input type="date" id="bd" min="1901-01-01" max="2099-12-31" required></div>
+        <div id="lunarBox" hidden>
+          <label for="lY">생년월일 (음력)</label>
+          <div class="row3"><input type="number" id="lY" min="1901" max="2050" placeholder="연" aria-label="음력 연도"><input type="number" id="lM" min="1" max="12" placeholder="월" aria-label="음력 월"><input type="number" id="lD" min="1" max="30" placeholder="일" aria-label="음력 일"></div>
+          <label class="chk"><input type="checkbox" id="leap"> 윤달</label>
+        </div>
+        <p class="lnote" id="lunNote"></p>
+        <div class="row">
+          <div><label for="bt">출생 시각</label><input type="time" id="bt"></div>
+          <div><label>성별 (대운 방향)</label><div class="seg" role="radiogroup" aria-label="성별"><label><input type="radio" name="sex" id="sexM" value="M" checked><span>남</span></label><label><input type="radio" name="sex" id="sexF" value="F"><span>여</span></label></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="noTime"> 태어난 시간을 몰라요</label>
+        <label class="chk"><input type="checkbox" id="lmt" checked> 진태양시 보정 (경도 기준)</label>
+        <div class="row">
+          <div><label for="lon">출생지 경도 (°E)</label><input type="number" id="lon" step="0.1" min="120" max="135" value="127.0"></div>
+          <div><label for="dst">서머타임</label><label class="chk"><input type="checkbox" id="dst"> 적용 시기 출생</label></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="ya" checked> 23시 이후는 다음 날 일주로</label>
+      </fieldset>
+      <fieldset id="tciSet">
+        <legend>기질·성격 점수</legend><p class="sub" id="srcNote"></p>
+      </fieldset>
+      <p class="sub">간이 검사 점수가 자동으로 들어갑니다. 공식 TCI 결과지가 있다면 척도별 백분위로 직접 바꿔도 됩니다.</p>
+      <div class="btns">
+        <button type="button" id="copy">풀이 복사</button>
+        <button type="button" class="ghost" id="reset">예시로 되돌리기</button>
+      </div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </form>
+
+    <div class="out">
+      <div class="chart">
+        <div class="chart-top"><strong id="cTitle">명식</strong><span id="cInfo"></span></div>
+        <div class="pillars" id="pillars"></div>
+        <p class="warn" id="warn" hidden></p>
+      </div>
+
+      <div class="two">
+        <div><h2>오행 분포</h2><div class="bars" id="elems"></div><p class="meta" id="elemNote"></p></div>
+        <div><h2>기질·성격 프로필</h2><div class="bars" id="tciBars"></div><p class="meta">가운데 선이 50점, 30 이하는 낮음, 70 이상은 높음으로 봅니다.</p></div>
+      </div>
+
+      <section><h2>한눈에</h2><p class="lead" id="summary"></p></section>
+      <section><h2>대운 흐름 (10년 단위)</h2><p class="meta" id="dwInfo"></p><div class="dw" id="dwRow"></div><div class="cards" id="dwCards"></div></section>
+      <section><h2>두 관점이 만나는 지점</h2><div class="cards" id="cross"></div></section>
+      <section><h2>사주로 본 바탕</h2><div class="cards" id="sajuCards"></div></section>
+      <section><h2>검사로 본 기질과 성격</h2><div class="cards" id="tciCards"></div></section>
+
+      <p class="note">간이 검사는 Cloninger의 기질·성격 이론을 바탕으로 이 앱에서 새로 만든 문항으로, 공식 TCI가 아니며 신뢰도와 타당도가 아직 검증되지 않았습니다. 점수는 응답 평균을 0~100으로 환산한 값이고 다른 사람과 비교한 백분위가 아닙니다. 사주는 동아시아의 전통 상징 체계로 과학적으로 검증된 예측 도구가 아닙니다. 이 앱은 두 언어를 나란히 놓고 자신을 돌아보는 재미와 대화의 실마리를 주기 위한 것이며, 진단이나 중요한 결정의 근거로 쓰지 마세요. 절기는 천문 근사식으로 계산하며 오차는 약 15분 안팎입니다. 음력은 한국천문연구원 기준 변환표(korean-lunar-calendar, MIT 라이선스)로 양력으로 바꾸며 2050년까지 지원합니다. 대운수는 태어난 때부터 다음(또는 이전) 절기까지의 날 수를 3일=1년으로 환산하는 전통 방식으로 계산하며, 출생 시간을 모르면 정오 기준이라 몇 달 정도 어긋날 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+<script>
+/* korean-lunar-calendar (KASI 기준 음력 변환) · MIT License © Jinil Lee · https://github.com/usingsky/korean_lunar_calendar_js */
+(function(e,t){typeof exports==`object`&&typeof module<`u`?module.exports=t():typeof define==`function`&&define.amd?define([],t):(e=typeof globalThis<`u`?globalThis:e||self,e.KoreanLunarCalendar=t())})(this,function(){var e={KOREAN_LUNAR_MIN_VALUE:10000101,KOREAN_LUNAR_MAX_VALUE:20501118,KOREAN_SOLAR_MIN_VALUE:10000213,KOREAN_SOLAR_MAX_VALUE:20501231,KOREAN_LUNAR_BASE_YEAR:1e3,SOLAR_LUNAR_DAY_DIFF:43,LUNAR_SMALL_MONTH_DAY:29,LUNAR_BIG_MONTH_DAY:30,SOLAR_SMALL_YEAR_DAY:365,SOLAR_BIG_YEAR_DAY:366,SOLAR_DAYS:[31,28,31,30,31,30,31,31,30,31,30,31,29],KOREAN_CHEONGAN:[44049,51012,48337,51221,47924,44592,44221,49888,51076,44228].map(e=>String.fromCharCode(e)),KOREAN_GANJI:[51088,52629,51064,47896,51652,49324,50724,48120,49888,50976,49696,54644].map(e=>String.fromCharCode(e)),KOREAN_GAPJA_UNIT:[45380,50900,51068].map(e=>String.fromCharCode(e)),CHINESE_CHEONGAN:[30002,20057,19993,19969,25098,24049,24218,36763,22764,30328].map(e=>String.fromCharCode(e)),CHINESE_GANJI:[23376,19985,23493,21359,36784,24051,21320,26410,30003,37193,25100,20133].map(e=>String.fromCharCode(e)),CHINESE_GAPJA_UNIT:[24180,26376,26085].map(e=>String.fromCharCode(e)),INTERCALATION_STR:[50980,38287].map(e=>String.fromCharCode(e)),KOREAN_LUNAR_DATA:[2194016855,2197734699,2193886506,2194017621,3271595437,2193884522,2194016621,2197837021,3267626157,2193885773,2197827149,2193885990,3271600982,2194016981,2193883994,2197842298,3267758427,2193884315,2197834395,2193885771,3271674533,2193884842,2194016981,2197852893,3267625653,2194016599,2197705902,2194017431,3267626571,2197759306,2194017705,2197857974,3267757677,2193883758,2197907758,2193885486,3267628182,2197835157,2193886538,2197867881,3267627864,2194148715,2197918315,2193883741,3267627307,2197838507,2193885845,2193886026,3271696043,2193883861,2197927258,2194015419,3267625563,2197845303,2193884459,2193884821,3271571285,2193884842,2198063797,2193883765,3267626166,2197850718,2193885782,2193886502,3271581350,2194017621,2193884586,2197822826,3267758445,2197861551,2193884317,2193885773,3271589165,2193885862,2194017109,2197833173,3267625818,2194016605,2197885299,2193884251,3271596623,2193884747,2193885861,2197842793,3267757749,2193883866,2197826230,2194016567,3271476375,2194017431,2193884747,2197718698,3267759525,2193884596,2198030957,2193883822,3267628641,2197826862,2193886358,2197855565,2193886538,2194017637,2197906837,2194015581,3267625581,2197826141,2193885483,2197858967,3267627669,2193886026,2197850970,2194016981,3267757403,2197832375,2193884247,2193884459,3271564587,2193884821,2197853997,2193884586,3267758773,2197837037,2193884342,2194016855,3271504974,2193886502,2197929618,2194017621,3267626410,2197850554,2194016621,2193884334,3271576221,2193885773,2193886501,2197827365,3267627860,2198056297,2193883866,2194016605,3271648411,2193884315,2193885771,2197834571,3267626661,2197863251,2193884852,2194016950,3271657814,2194016663,2193884311,2197833367,3267626315,2197735077,2194017701,2193884588,3271797429,2193883758,2193885486,2197843118,3267628182,2193886538,2197827402,2194017621,3271603563,2194015579,2193883741,2197846333,3267627303,2193885845,2197904661,2193886026,3267758933,2197885653,2194015451,2197721694,3267758679,2193884459,2197842603,2193884821,3267626666,2197830570,2194016949,2197861559,3267626158,2194016855,2197714222,2193886502,3267759763,2197837525,2193884586,2194016693,3271566701,2193884334,2197924429,2193885773,3267628326,2197843301,2193886034,2194017642,3271567066,2194016605,2197931165,2193884315,3267627595,2197850795,2193884837,2193886036,3271576500,2194016950,2194016603,2197824823,3267626135,2197853775,2193884491,2193884837,3271653061,2193884588,2194016950,2197895278,3267627310,2197867671,2193886358,2193886538,3271593386,2194017109,2193884522,2197969627,3267625565,2193885486,2197826859,2193885845,3271597389,2193885994,2194017109,2197845365,3267626202,2194016859,2197833047,2193884459,3271674515,2193884819,2193884842,2197850842,3267758821,2193884342,2197834414,2194016855,3267626279,2197759270,2194017875,2197857995,3267626410,2194015661,2197906605,2193884334,3267627598,2197835085,2193886502,2197863763,3267627858,2194017130,2197919082,2194015575,3267626141,2197903899,2193885771,2193885861,3271564965,2193886034,2197863258,2194016950,3267758427,2197841079,2193884311,2193884747,3271571275,2193884837,2197862067,2193884588,3267758774,2197914285,2193884318,2193885773,3271581003,2193885989,2193886034,2197892690,3267758938,2197858654,2194016603,2193884315,3271584343,2193885771,2193885861,2197834661,3267626708,2197867222,2194016950,2194016567,2197849247,2193884311,2193884747,2197706442,3267759525,2193884586,2197822828,2194016878,3271604527,2193885486,2193886358,2197847381,3267628362,2194017621,2197894485,2193884522,3267758701,2197822045,2193885483,2197850715,3267627669,2193885994,2197904170,2194016981,3267626202,2197822650,2194016855,2197853487,3267626279,2193884819,2197845683,2193884842,3267758773,2197828981,2193884342,2197867111,3267627566,2193886486,2197851798,2193886538,3267759530,2197837290,2194015597,2193884334,3271632989,2193885741,2197859607,2193885861,3267627858,2197847412,2194016986,2194015581,3271570747,2193884251,2193885739,2197887531,3267627685,2197855061,2193884850,2194016982,3271644470,2194016567,2193884247,2197830231,3267626283,2197727910,2194017685,2193884586,3271654060,2194016878,2193884462,2197830830,3267627606,2197863723,2193886506,2194017621,3271595437,2193884522,2194016877,2197837149,3267626283,2193885837,2197827157,2193885994,3271600982,2194016981,2193884378,2197842554,3267758679,2193884443,2197899799,2193884755,3271673513,2193884586,2194016949,2197852861,3267625654,2194016823,2197706030,2193886486,2194017867,2197698386,2194017706,2197927348,3267757421,2193883822,2197846589,2193885741,3267628309,2197835157,2193886034,2197867369,3267758810,2194015581,2197918299,2193884251,3267627563,2197838507,2193885845,2193886034,3271564970,2194016950,2197865819,2194015415,3267626071,2197845303,2193884459,2193884821,3271640725,2193884586,2197867189,2194016878,3267626158,2197850718,2193885782,2193886506,3271585450,2194017621,2193884522,2197891418,3267758429,2197861551,2193884315,2193885773,3271589165,2193885994,2194017109,2197833173,3267625690,2194016603,2197885271,2193884315,3271596623,2193884747,2193884841,2197842666,3267757749,2193883830,2197826222,2194016567,3271537814,2193886358,2194017867,2197714610,3267759530,2194015661,2197828461,2193883758,3267627310,2197826861,2193886357,2197855565,3267627850,2194017129,2197906778,2194015579,3267625565,2197826139,2193885483,2197858967,3267626645,2193885002,2197850970,2194016950,3267757371,2197832375,2193883735,2193884459,3271564587,2193884821,2197853869,2193884586,3267758773,2197837037,2193884334,2194016855,3271504974,2193886506,2197929364,2194017109,2193884522,2197846394,2194016605,2193884334,3271576219,2193885773,2193886501,2197887658,3267758933,2197853549,2193883866,2194016603,3271578807,2193884311,2193885771,2197834571,3267626665,2197867221,2194015669,2193883830,3271592286,2194016559,2193884311,2197702294,3267628362,2197868197,2194017641,2194015597,3271664309,2193883758,2193885486,2197843117,3267628181,2193886538,2197827402,2194017113,3271607661,2194015579,2193883741,2197846331,3267627307,2193885845,2197904149,2193884874,3267758805,2197885622,2194015419,2197852767,3267625559,2193884459,2197711530,2194017941,3267626666,2197830570,2194016949,2197861559,3267626158,2194016855,2197714221,2193886502,3267759509,2197837269,2193884522,2194016621,3271566685,2193884334,2197858895,2193885773,3267628325,2197843305,2194017109,2193883994,3271568058,2194016603,2197931163,2193884311,3267627595,2197850923,2193884837,2193884884,3271772853,2193883830,2194016567,2197824815,3267626135,2197722702,2193886538,2194017957,3271648937,2194015597,2193883830,2197895262,3267627310,2197863575,2193885845,2193886538,3271593386,2194017101,2194015595,2197832411,3267625565,2193885485,2197826859,2193885845,3271596877,2193884842,2194016981,2197841269,3267757243,2193883739,2197894231,2193884459,3271539348,2194017941,2193884842,2197850842,3267758517,2193884342,2197834414,2194016847,3267495206,2197892390,2194017621,2197923241,3267626346,2194016621,2197906589,2193884318,3267627597,2197835085,2193886501,2197863763,3267627860,2194017114,2197915994,2194016603,3267626139,2197834391,2193885771,2193885861,3271564965,2193884884,2197994203,2193883830,3267758391,2197841071,2193884311,2193884747,3271440202,2194017701,2197862069,2194015597,3267625646,2197846334,2193885486,2193886358,3271646485,2193886538,2194017701,2197894485,3267626346,2197846650,2194016861,2193885485,3271584427,2193885845,2193886026,2197834666,3267758805,2193884506,2197891258,2194016859,3271587127,2193884459,2193884819,2197903125,3267626666,2194016981,2197829045,2193884342,3271592542,2193885774,2193886502,2197843622,3267628370,2194017706,2197898858,2194015597,3267626158,2197830301,2193885773,2197847339,3267627813,2193886546,2197904724,2194017114,3267757405,2197828955,2193884315,2197845591,2193885771,2193885861,2197842789,2193884882,3267758810,2197833142,2194016567,2193884311,3271571095,2193884749,2197714602,2194017701,3267626410,2197838572,2194016942,2193885486,3271572782,2193886358,2197916997,2193886538,3267759445,2197906837,2193884522,2194016877,3271574877,2193884461,2193885845,2197896341,3267627850,2197912394,2194016981,2193884506,3271645754,2194016859,2193884459,2197899799,3267626643,2197853867,2193884842,2194016949,3271582965,2193884342,2194016855,2197701934,3267628310,2194017939,2197698386,2194017706,3271652778,2194015597,2193884334,2197903901,3267627565,2193886485,2197835173,2193886034,3271597418,2194016986,2194015581,2197906075,3267626075,2193885739,2197838635,2193885845,3267627858,2197891762,2194016982,2197910870,3267757367,2193884247,2197837399,2193884459,3267626645,2197829525,2193884586,2197858998,3267758701,2193884334,2197842542,2193885782,3267628330,2197839530,2194017621,2193884586,3271572330,2194016877,2197845181,2193884331,3267627661,2197839189,2193885994,2194017109,3271574997,2193884378,2194016605,2197824855,3267626139,2197842583,2193884747,2193884841,2197834666,2194015925,2193883834,2197826230,3267758391,2197710126,2193886486,2194017867,3271448274,2194017705,2194015669,2197828461,3267625646,2193885742,2197827117,2193886357,3271585109,2193886034,2194017129,2197833178,3267757405,2193883741,2197830235,2193885739,3271654027,2193885845,2193886026,2197904170,3267758805,2194015579,2197832375,2193883735,3271595311,2193884459,2193884821,2197841621,3267626410,2194016949,2197833069,2193884334,3267758679,2197763158,2193886506,2197913226,3267759445,2193884586,2197838554,2194016605,3267626158,2197834411,2193885773,2197851435,3267627817,2194017109,2197845365,2193883866,3267758429,2197837015,2193884315,2193885771,3271637579,2193884841,2197850841,2194015925,3267625654,2197903670,2194016567,2193884311,3271444118,2193886794,2197860006,2194017705,3267757485,2197906093,2193883822,2193885486,3271580845,2193886357,2193886538,2197896522,3267758953,2197845370,2194015579,2193883741,3271579995,2193885483,2193885845,2197835157,3267627850,2194017109,2197825237,2194015579,3271582327,2193883735,2193884459,2197707434,3267759765,2193884842,2197830570,2194016949,2197849277,2193884334,2194016855,2197706061,3267628326,2194017685,2197898837,2193884522,3267758509,2197824861,2193884334,2197842523,3267627597,2193886501,2197839273,2194017109,3267626346,2197826266,2194016605,2197845179,3267626139,2193885771,2197838667,2193884841,3267627732,2197965749,2193883830,2194016603,3271566647,2193884311,2197710422,2193886794,3267759781,2197903017,2194015669,2193883830,3271637166,2193885486,2197912717,2193886357,3267628362,2197908874,2194017129,2194015597,3271639643,2193883741,2193885485,2197826859,3267627669,2197847381,2193886026,2194017109,3271644501,2194015451,2193883739,2197895255,3267626283,2197850779,2193884821,2193884842,3271584490,2194016949,2193884342,2197834414,3267758679,2193884455,2197698342,2194017685,3271587509,2193884522,2194016685,2197837021,3267626158,2193885774,2197835085,2193886501,3271593305,2193886036,2194017642,2197907802,3267758427,2193884315,2197834395,2193885771,3271600935,2193884837,2193884884,2197973877,3267625654,2194016603,2197836983,2193884311,3267626571,2197698378,2194017957,2197849817,3267757485,2193883830,2197838190,2193885486,3267628182,2197835413,2193886538,2194017701,3271567189,2193884524,2197977787,2193883741,3267627309,2197839019,2193885845,2193886026,3271637834,2194017109,2197853533,2193884346,3267758683,2197837143,2193884459,2193885845,3271576469,2193884842,2194016981,2197825205,3267626166,2197842542,2194016855,2193884455,3271448230,2194017683,2193884586,2197830506,3267758445,2197861551,2193884334,2193885773,3271650573,2193886501,2193886546,2197839316,3267758954,2194016621,2197824859,2193884315,3271588439,2193885771,2193885989,2197904165,3267626708,2194016986,2197895350]},t={YEAR_CHEONGAN:6,YEAR_GANJI:0,MONTH_CHEONGAN:3,MONTH_GANJI:1,DAY_CHEONGAN:4,DAY_GANJI:2};return class{constructor(){this.cumulativeLunarYearDays=new Map,this.cumulativeSolarYearDays=new Map,this.solarCalendar={year:0,month:0,day:0},this.lunarCalendar={year:0,month:0,day:0,intercalation:!1};let e=new Date;this.setSolarDate(e.getFullYear(),e.getMonth()+1,e.getDate())}getLunarData(t){return e.KOREAN_LUNAR_DATA[t-e.KOREAN_LUNAR_BASE_YEAR]}getLunarIntercalationMonth(e){return e>>12&15}getLunarYearDays(e){return this.getLunarData(e)>>17&511}getLunarMonthDays(t,n,r){let i=this.getLunarData(t);return(r&&this.getLunarIntercalationMonth(i)===n?(i>>16&1)>0:(i>>12-n&1)>0)?e.LUNAR_BIG_MONTH_DAY:e.LUNAR_SMALL_MONTH_DAY}getLunarDaysBeforeBaseYear(e){return this.accumulateYearDays(e,this.cumulativeLunarYearDays,e=>this.getLunarYearDays(e))}getLunarDaysBeforeBaseMonth(t,n,r){let i=0;if(t>=e.KOREAN_LUNAR_BASE_YEAR&&n>0){for(let e=1;e<n+1;e++)i+=this.getLunarMonthDays(t,e,!1);if(r){let e=this.getLunarIntercalationMonth(this.getLunarData(t));e>0&&e<n+1&&(i+=this.getLunarMonthDays(t,e,!0))}}return i}getLunarAbsDays(e,t,n,r){let i=this.getLunarDaysBeforeBaseYear(e-1)+this.getLunarDaysBeforeBaseMonth(e,t-1,!0)+n;return r&&this.getLunarIntercalationMonth(this.getLunarData(e))===t&&(i+=this.getLunarMonthDays(e,t,!1)),i}isSolarIntercalationYear(e){return(e>>30&1)>0}getSolarYearDays(t){return this.isSolarIntercalationYear(this.getLunarData(t))?e.SOLAR_BIG_YEAR_DAY:e.SOLAR_SMALL_YEAR_DAY}getSolarMonthDays(t,n){return n===2&&this.isSolarIntercalationYear(this.getLunarData(t))?e.SOLAR_DAYS[12]:e.SOLAR_DAYS[n-1]}getSolarDaysBeforeBaseYear(e){return this.accumulateYearDays(e,this.cumulativeSolarYearDays,e=>this.getSolarYearDays(e))}accumulateYearDays(t,n,r){let i=n.get(t);if(i!==void 0)return i;let a=e.KOREAN_LUNAR_BASE_YEAR,o=n.get(t-1),s=0;if(o!==void 0&&t>a)s=o+r(t);else for(let e=a;e<t+1;e++)s+=r(e);return n.set(t,s),s}getSolarDaysBeforeBaseMonth(e,t){let n=0;for(let r=1;r<t+1;r++)n+=this.getSolarMonthDays(e,r);return n}getSolarAbsDays(t,n,r){return this.getSolarDaysBeforeBaseYear(t-1)+this.getSolarDaysBeforeBaseMonth(t,n-1)+r-e.SOLAR_LUNAR_DAY_DIFF}setSolarDateByLunarDate(e,t,n,r){let i=this.getLunarAbsDays(e,t,n,r),a=i<this.getSolarAbsDays(e+1,1,1)?e:e+1,o=0,s=0;for(let e=12;e>0;e--){let t=this.getSolarAbsDays(a,e,1);if(i>=t){o=e,s=i-t+1;break}}this.solarCalendar={year:a,month:o,day:s}}setLunarDateBySolarDate(e,t,n){let r=this.getSolarAbsDays(e,t,n),i=r>=this.getLunarAbsDays(e,1,1,!1)?e:e-1,a=0,o=0,s=!1;for(let e=12;e>0;e--)if(r>=this.getLunarAbsDays(i,e,1,!1)){a=e,this.getLunarIntercalationMonth(this.getLunarData(i))===e&&(s=r>=this.getLunarAbsDays(i,e,1,!0)),o=r-this.getLunarAbsDays(i,a,1,s)+1;break}this.lunarCalendar={year:i,month:a,day:o,intercalation:s}}checkValidDate(t,n,r,i,a){let o=!1;if(!Number.isInteger(r)||!Number.isInteger(i)||!Number.isInteger(a))return!1;let s=r*1e4+i*100+a;if((t?e.KOREAN_LUNAR_MIN_VALUE:e.KOREAN_SOLAR_MIN_VALUE)<=s&&(t?e.KOREAN_LUNAR_MAX_VALUE:e.KOREAN_SOLAR_MAX_VALUE)>=s&&i>0&&i<13&&a>0){if(t&&n&&this.getLunarIntercalationMonth(this.getLunarData(r))!==i)return!1;let e=t?this.getLunarMonthDays(r,i,n):this.getSolarMonthDays(r,i);if(!t&&r===1582&&i===10&&a>4&&a<15)return!1;a<=e&&(o=!0)}return o}setLunarDate(e,t,n,r){let i=!1;return this.checkValidDate(!0,r,e,t,n)&&(this.lunarCalendar={year:e,month:t,day:n,intercalation:r&&this.getLunarIntercalationMonth(this.getLunarData(e))===t},this.setSolarDateByLunarDate(e,t,n,r),i=!0),i}setSolarDate(e,t,n){let r=!1;return this.checkValidDate(!1,!1,e,t,n)&&(this.solarCalendar={year:e,month:t,day:n},this.setLunarDateBySolarDate(e,t,n),r=!0),r}computeGapJa(){let n=this.lunarCalendar,r=this.getLunarAbsDays(n.year,n.month,n.day,!!n.intercalation);if(r<=0)return{cheongan:{year:0,month:0,day:0},ganji:{year:0,month:0,day:0}};let i=e.KOREAN_LUNAR_BASE_YEAR,a=e.KOREAN_CHEONGAN.length,o=e.KOREAN_GANJI.length,s=n.month+12*(n.year-i);return{cheongan:{year:(n.year+t.YEAR_CHEONGAN-i)%a,month:(s+t.MONTH_CHEONGAN)%a,day:(r+t.DAY_CHEONGAN)%a},ganji:{year:(n.year+t.YEAR_GANJI-i)%o,month:(s+t.MONTH_GANJI)%o,day:(r+t.DAY_GANJI)%o}}}getGapJaIndex(){return this.computeGapJa()}getGapja(t){let n=this.getGapJaIndex(),r=t?e.CHINESE_CHEONGAN:e.KOREAN_CHEONGAN,i=t?e.CHINESE_GANJI:e.KOREAN_GANJI,a=t?e.CHINESE_GAPJA_UNIT:e.KOREAN_GAPJA_UNIT,o=t?`${e.INTERCALATION_STR[1]}${e.CHINESE_GAPJA_UNIT[1]}`:`${e.INTERCALATION_STR[0]}${e.KOREAN_GAPJA_UNIT[1]}`;return{year:`${r[n.cheongan.year]}${i[n.ganji.year]}${a[0]}`,month:`${r[n.cheongan.month]}${i[n.ganji.month]}${a[1]}`,day:`${r[n.cheongan.day]}${i[n.ganji.day]}${a[2]}`,intercalation:this.lunarCalendar.intercalation?o:``}}getKoreanGapja(){return this.getGapja()}getChineseGapja(){return this.getGapja(!0)}getLunarCalendar(){return{...this.lunarCalendar}}getSolarCalendar(){return{...this.solarCalendar}}}});
+</script>
+<script>
+{
+const ST='갑을병정무기경신임계',STH='甲乙丙丁戊己庚辛壬癸',BR='자축인묘진사오미신유술해',BRH='子丑寅卯辰巳午未申酉戌亥';
+const EN=['목','화','토','금','수'],EH=['木','火','土','金','水'];
+const BEL=[4,2,0,0,2,1,1,2,3,3,2,4];
+const GODS=['비겁','식상','재성','관성','인성'];
+const DMS=['곧게 뻗는 큰 나무','유연하게 감기는 풀과 덩굴','밝게 드러나는 한낮의 태양','은근히 타오르는 촛불','묵직하게 버티는 큰 산','실속 있게 일군 논밭','단단한 바위와 원석','섬세하게 다듬은 보석','넓게 흐르는 큰 강','조용히 스며드는 비와 이슬'];
+const DM=['큰 나무처럼 곧게 뻗는 추진력과 원칙을 가졌습니다. 앞장서서 길을 내는 편이지만 한번 꺾이면 회복에 시간이 걸립니다.','풀과 덩굴처럼 유연하게 환경에 맞춰 길을 찾습니다. 관계 속에서 힘을 얻고 섬세한 감각이 돋보입니다.','한낮의 태양처럼 밝고 드러나는 에너지를 가졌습니다. 솔직하고 열정적이지만 열기가 빨리 식기도 합니다.','촛불처럼 은근하고 따뜻한 열기를 품었습니다. 한곳에 집중하는 힘과 세심한 배려가 장점입니다.','큰 산처럼 묵직하고 믿음직합니다. 사람과 일을 품어 주지만 변화에는 느리게 반응합니다.','잘 일군 논밭처럼 실속 있고 돌보는 힘이 있습니다. 현실 감각이 좋지만 걱정을 쌓아 두기 쉽습니다.','바위와 원석처럼 결단력과 의리가 강합니다. 직선적이라 부딪힘도 생기지만 맺고 끊음이 분명합니다.','다듬은 보석처럼 섬세한 감각과 완성도를 추구합니다. 자존심이 강하고 기준이 높습니다.','큰 강과 바다처럼 시야가 넓고 지략이 있습니다. 흐름을 타는 자유로움이 있지만 한곳에 묶이길 싫어합니다.','비와 이슬처럼 조용히 스며드는 통찰과 감수성을 가졌습니다. 드러나지 않게 영향을 미칩니다.'];
+const EX={0:['성장과 시작의 기운(목)이 많아 새 일을 벌이고 뻗어 나가려는 힘이 큽니다.','목이 없어 시작의 동력이나 계획을 세우는 힘을 의식적으로 채우면 좋다고 봅니다.'],1:['표현과 열정의 기운(화)이 많아 드러내고 밝히려는 힘이 큽니다.','화가 없어 감정 표현이나 자기 알림이 조심스러운 쪽으로 해석합니다.'],2:['중심과 안정의 기운(토)이 많아 지키고 조율하려는 힘이 큽니다.','토가 없어 중심을 잡아 줄 루틴이나 기반을 만드는 게 과제로 봅니다.'],3:['결단과 정리의 기운(금)이 많아 기준을 세우고 잘라 내는 힘이 큽니다.','금이 없어 맺고 끊기, 마무리하는 힘을 연습할 거리로 봅니다.'],4:['지혜와 흐름의 기운(수)이 많아 생각하고 스며드는 힘이 큽니다.','수가 없어 쉬어 가며 깊이 생각하는 시간을 의식적으로 두라고 봅니다.']};
+const GD=['비겁: 나와 같은 기운. 자기 주장, 동료, 독립심.','식상: 내가 낳는 기운. 표현, 재능, 호기심.','재성: 내가 다스리는 기운. 현실 감각, 성취, 관리.','관성: 나를 다스리는 기운. 규범, 책임, 절제.','인성: 나를 돕는 기운. 배움, 보살핌, 사려.'];
+const TCI=[
+ {k:'NS',n:'자극추구',t:0,h:'새로움과 흥분에 끌리고 결정이 빠릅니다. 지루함을 견디기 어렵고 충동적일 때가 있습니다.',l:'익숙한 것을 편안해하고 신중하게 움직입니다. 변화 앞에서 서두르지 않지만 기회를 놓치기도 합니다.'},
+ {k:'HA',n:'위험회피',t:0,h:'위험을 먼저 알아채고 대비합니다. 걱정이 많고 새 상황에서 쉽게 지칠 수 있습니다.',l:'낙관적이고 대담합니다. 불확실한 상황에서도 편안하지만 위험을 가볍게 볼 수 있습니다.'},
+ {k:'RD',n:'사회적 민감성',t:0,h:'따뜻한 교감과 인정에 크게 반응합니다. 관계에서 힘을 얻는 만큼 상처도 쉽게 받습니다.',l:'독립적이고 객관적입니다. 남의 평가에 덜 흔들리지만 차갑게 비칠 수 있습니다.'},
+ {k:'PS',n:'인내력',t:0,h:'보상이 없어도 꾸준히 밀고 나갑니다. 성실함이 강점이고 완벽주의와 소진을 조심해야 합니다.',l:'즉각적인 보상이 없으면 쉽게 손을 놓습니다. 대신 상황이 바뀌면 빠르게 방향을 틀 수 있습니다.'},
+ {k:'SD',n:'자율성',t:1,h:'스스로 목표를 세우고 책임지며 자신을 받아들입니다.',l:'상황에 휘둘리거나 무력감을 느끼기 쉽습니다. 작게라도 스스로 정한 목표를 지켜 보는 경험이 도움이 됩니다.'},
+ {k:'CO',n:'연대감',t:1,h:'공감하고 너그러우며 함께 일하는 데 능숙합니다.',l:'개인주의적이고 타인에게 비판적일 수 있습니다. 다른 사람의 입장을 묻는 습관이 관계를 넓혀 줍니다.'},
+ {k:'ST',n:'자기초월',t:1,h:'자신보다 큰 무언가와 연결된 느낌, 몰입과 영성을 경험합니다. 현실 감각과 균형을 잡는 것이 과제입니다.',l:'현실적이고 실용적입니다. 눈에 보이는 근거를 중시하지만 삶의 의미를 묻는 순간에 허전함을 느낄 수 있습니다.'}];
+const DWT=['내 힘과 주관이 커지는 시기입니다. 독립, 경쟁, 동료와의 관계가 화두가 됩니다.','표현하고 만들어 내는 시기입니다. 재능을 드러내고 새로운 시도를 많이 하게 됩니다.','현실의 성과를 거두는 시기입니다. 일과 돈, 관리할 것이 늘어납니다.','책임과 역할이 커지는 시기입니다. 조직, 규칙, 평가 속에서 자리를 잡아 갑니다.','배우고 채우는 시기입니다. 공부, 자격, 나를 도와주는 사람이 화두가 됩니다.'];
+const DWK=['내 주관과 경쟁','표현과 새로운 시도','일과 돈, 성과','책임과 역할','배움과 도움'];
+const DWTIE=[
+ {k:'SD',h:'자율성이 높아 이 시기에 커지는 주관을 스스로 방향을 잡는 힘으로 쓰기 좋습니다.',l:'자율성이 낮은 편이라 경쟁이나 남의 주장에 휩쓸리기 쉽습니다. 작은 목표부터 스스로 정해 지켜 보세요.'},
+ {k:'NS',h:'자극추구가 높아 새로 벌이는 일이 한꺼번에 늘 수 있습니다. 시작할 일보다 끝낼 일의 수를 먼저 정해 두면 좋습니다.',l:'자극추구가 낮아 표현할 기회가 와도 망설이기 쉽습니다. 작게라도 드러내 보는 연습이 이 시기를 살리는 길입니다.'},
+ {k:'PS',h:'인내력이 높아 꾸준히 쌓은 것을 성과로 연결하기 좋은 조합입니다. 일을 너무 많이 떠안지 않게만 조심하세요.',l:'인내력이 낮은 편이라 결과가 늦게 나오면 손을 놓기 쉽습니다. 짧은 단위로 성과를 확인하는 방식이 잘 맞습니다.'},
+ {k:'HA',h:'위험회피가 높아 책임과 평가가 늘면 긴장과 피로가 쌓이기 쉽습니다. 쉬는 시간을 일정에 먼저 넣어 두세요.',l:'위험회피가 낮아 책임이 늘어도 비교적 담담하게 받아들입니다. 대신 규칙과 기한을 가볍게 넘기지 않도록 하세요.'},
+ {k:'ST',h:'자기초월이 높아 배움과 생각에 깊이 빠져들기 좋은 시기입니다. 현실적인 일정도 함께 챙기세요.',l:'자기초월이 낮아 자격증이나 기술처럼 손에 잡히는 배움으로 이 시기를 쓰면 잘 맞습니다.'}];
+const SAMPLE={bd:'1990-05-15',bt:'14:30',noTime:false,lmt:true,lon:127.0,dst:false,ya:true,cal:'S',lY:1990,lM:4,lD:21,leap:false,sex:'M',NS:72,HA:35,RD:60,PS:45,SD:55,CO:68,ST:30};
+const KEY='tci-saju-v1',QKEY='tci-saju-quiz-v1';
+const ITEMS={NS:['새롭고 낯선 경험을 하면 기분이 들뜬다.','계획에 없던 일을 즉흥적으로 하는 게 즐겁다.','같은 일을 반복하면 금방 지루해진다.','마음에 드는 물건이 보이면 충동적으로 사는 편이다.','-결정을 내리기 전에 오래 따져 보는 편이다.','-익숙한 방식대로 하는 것이 가장 편하다.'],
+HA:['잘못될 수 있는 일을 미리 걱정하는 편이다.','처음 보는 사람들 사이에 있으면 긴장된다.','작은 실수에도 오래 마음이 쓰인다.','남들보다 쉽게 지치는 편이다.','-불확실한 상황에서도 대체로 잘될 거라고 믿는다.','-낯선 곳에 혼자 가도 별로 겁나지 않는다.'],
+RD:['가까운 사람과 감정을 나누는 일이 내게 중요하다.','다른 사람의 칭찬과 인정에 힘을 얻는다.','슬픈 영화나 이야기에 쉽게 마음이 움직인다.','누군가 나를 서운하게 하면 오래 기억에 남는다.','-혼자 있는 시간이 사람들과 있는 시간보다 편하다.','-남들이 나를 어떻게 생각하든 크게 신경 쓰지 않는다.'],
+PS:['결과가 바로 보이지 않아도 꾸준히 해 나간다.','남들이 그만둘 때도 끝까지 해내려고 한다.','어려운 과제일수록 오기가 생긴다.','맡은 일은 기대보다 더 잘 해내고 싶다.','-힘든 일이 생기면 쉽게 손을 놓는 편이다.','-당장 보상이 없으면 노력할 마음이 잘 생기지 않는다.'],
+SD:['내 삶의 방향은 내가 정한다고 느낀다.','내가 한 선택의 결과는 내가 책임진다.','나에게는 분명한 목표가 있다.','단점까지 포함해 나 자신을 받아들인다.','-일이 잘못되면 상황이나 남의 탓으로 여기게 된다.','-바꾸고 싶지만 어찌할 수 없다고 느끼는 습관이 많다.'],
+CO:['나와 생각이 다른 사람의 입장도 이해하려고 한다.','다른 사람이 잘되면 진심으로 기쁘다.','함께 일할 때 내 이익보다 공정함을 먼저 생각한다.','남의 실수에 너그러운 편이다.','-내 방식과 다르게 하는 사람을 보면 답답하고 짜증이 난다.','-남을 돕는 것은 결국 손해라고 생각한다.'],
+ST:['무언가에 몰입해 시간 가는 줄 모를 때가 많다.','자연이나 예술 앞에서 나보다 큰 무언가와 연결된 느낌을 받는다.','설명하기 어려운 직감이 맞았던 경험이 있다.','내 삶에는 나 개인을 넘어서는 의미가 있다고 느낀다.','-눈으로 확인할 수 없는 것은 잘 믿지 않는다.','-삶의 의미 같은 질문은 별로 생각해 보지 않는다.']};
+const KS=['NS','HA','RD','PS','SD','CO','ST'];
+const QLIST=[];for(let i=0;i<6;i++)KS.forEach(k=>{const t=ITEMS[k][i];QLIST.push({id:k+i,k,rev:t[0]==='-',t:t.replace(/^-/,'')})});
+const OPT=['전혀 아니다','아니다','보통','그렇다','매우 그렇다'];
+let ans={};try{ans=JSON.parse(localStorage.getItem(QKEY))||{}}catch(e){ans={}}
+const $=id=>document.getElementById(id);
+const lv=v=>v>=70?2:v<=30?0:1, LV=['낮음','보통','높음'];
+
+$('tciSet').insertAdjacentHTML('beforeend',TCI.map(d=>`<div class="sl"><span>${d.n}</span><input type="range" id="${d.k}" min="0" max="100" step="1" aria-label="${d.n} 점수"><output id="o${d.k}"></output></div>`).join(''));
+
+const jd=(y,m,d,h)=>{if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+h/24+B-1524.5};
+const rad=Math.PI/180;
+function sunLon(J){const T=(J-2451545)/36525;const L0=280.46646+36000.76983*T+.0003032*T*T;const M=(357.52911+35999.05029*T-.0001537*T*T)*rad;const C=(1.914602-.004817*T-.000014*T*T)*Math.sin(M)+(.019993-.000101*T)*Math.sin(2*M)+.000289*Math.sin(3*M);const om=(125.04-1934.136*T)*rad;return(((L0+C-.00569-.00478*Math.sin(om))%360)+360)%360}
+
+function calc(s){
+  const [y,m,d]=s.bd.split('-').map(Number);
+  const [hh,mi]=(s.noTime||!s.bt?'12:00':s.bt).split(':').map(Number);
+  const clock=Date.UTC(y,m-1,d,hh,mi);
+  const inKst830=clock>=Date.UTC(1954,2,21)&&clock<Date.UTC(1961,7,10);
+  const off=(inKst830?8.5:9)+(s.dst?1:0);
+  const utc=clock-off*36e5;
+  const lon=sunLon(utc/864e5+2440587.5);
+  const local=s.lmt?utc+(s.lon/15)*36e5:clock-(s.dst?36e5:0);
+  const L=new Date(local);let ly=L.getUTCFullYear(),lm=L.getUTCMonth()+1,ld=L.getUTCDate(),lh=L.getUTCHours(),lmin=L.getUTCMinutes();
+  let yy=y; if(m<=2&&lon>=270&&lon<315)yy--;
+  const ys=((yy-4)%10+10)%10,yb=((yy-4)%12+12)%12;
+  const mIdx=Math.floor(((lon-315)+720)%360/30);
+  const ms=((ys%5)*2+2+mIdx)%10,mb=(mIdx+2)%12;
+  let dayMs=Date.UTC(ly,lm-1,ld); if(!s.noTime&&s.ya&&lh>=23)dayMs+=864e5;
+  const D=new Date(dayMs);const jdn=Math.round(jd(D.getUTCFullYear(),D.getUTCMonth()+1,D.getUTCDate(),12));
+  const di=((jdn+49)%60+60)%60,ds=di%10,db=di%12;
+  let hs=null,hb=null;
+  if(!s.noTime){hb=Math.floor((lh+1)/2)%12;hs=((ds%5)*2+hb)%10}
+  const J0=utc/864e5+2440587.5,mStart=(315+mIdx*30)%360;
+  const solve=(tg,J)=>{for(let i=0;i<8;i++){J+=(((tg-sunLon(J))%360+540)%360-180)/360*365.2422}return J};
+  const Jprev=solve(mStart,J0-((lon-mStart+360)%360)/360*365.2422),Jnext=solve((mStart+30)%360,J0+((mStart+30-lon+360)%360)/360*365.2422);
+  const dist=Math.abs(((lon-15)%30+30)%30);const near=Math.min(dist,30-dist)<.04;
+  return {p:[[hs,hb],[ds,db],[ms,mb],[ys,yb]],lon,near,inKst830,utc,J0,Jprev,Jnext,localStr:`${ly}.${String(lm).padStart(2,'0')}.${String(ld).padStart(2,'0')} ${String(lh).padStart(2,'0')}:${String(lmin).padStart(2,'0')}`};
+}
+const rel=(dmE,e)=>((e-dmE)%5+5)%5;
+function daewoon(r,sex){
+  const ys=r.p[3][0],fwd=(ys%2===0)===(sex==='M');
+  const days=fwd?r.Jnext-r.J0:r.J0-r.Jprev;
+  const num=Math.max(1,Math.round(days/3)),Y=365.2422*864e5;
+  const start=r.utc+days/3*Y;
+  let m60=0;for(let i=0;i<60;i++)if(i%10===r.p[2][0]&&i%12===r.p[2][1])m60=i;
+  const now=Date.now(),list=[];
+  for(let k=1;k<=10;k++){const i=((m60+(fwd?k:-k))%60+60)%60,from=start+(k-1)*10*Y,to=from+10*Y;
+    list.push({s:i%10,b:i%12,age:num+(k-1)*10,year:new Date(from+9*36e5).getUTCFullYear(),now:now>=from&&now<to})}
+  const yrs=days/3,yi=Math.floor(yrs),mo=Math.round((yrs-yi)*12);
+  return {fwd,num,days,list,startDate:new Date(start+9*36e5),offset:(yi?yi+'년 ':'')+(mo?mo+'개월':(yi?'':'몇 주'))};
+}
+const lunCal=typeof KoreanLunarCalendar==='function'?new KoreanLunarCalendar():null;
+function toSolar(y,m,d,leap){if(!lunCal||!lunCal.setLunarDate(y,m,d,!!leap))return null;const o=lunCal.getSolarCalendar();return `${o.year}-${String(o.month).padStart(2,'0')}-${String(o.day).padStart(2,'0')}`}
+function toLunar(iso){if(!lunCal||!iso)return null;const [y,m,d]=iso.split('-').map(Number);if(!lunCal.setSolarDate(y,m,d))return null;return lunCal.getLunarCalendar()}
+
+function analyse(r){
+  const dsE=Math.floor(r.p[1][0]/2);
+  const cnt=[0,0,0,0,0],god=[0,0,0,0,0];
+  r.p.forEach(([s,b],i)=>{
+    if(s!==null){const e=Math.floor(s/2);cnt[e]++;if(i!==1)god[rel(dsE,e)]++}
+    if(b!==null){const e=BEL[b];cnt[e]++;god[rel(dsE,e)]++}
+  });
+  const support=god[0]+god[4],others=god.reduce((a,b)=>a+b,0);
+  const strength=support>=others/2+0.5?'신강':support<=others/2-1.5?'신약':'중화';
+  return {dsE,cnt,god,strength};
+}
+
+function crossRules(a,t){
+  const g=a.god,c=a.cnt,lvl=x=>x>=2.5?2:x<=1?0:1;
+  return [
+    {n:'표현과 탐색',tk:'NS',sv:g[1]+c[1]*.5,why:'식상과 화의 양'},
+    {n:'신중함과 대비',tk:'HA',sv:g[4]+c[4]*.5,why:'인성과 수의 양'},
+    {n:'관계의 온기',tk:'RD',sv:g[0]*.5+c[1]*.5+g[4]*.5,why:'비겁, 화, 인성'},
+    {n:'끈기와 꾸준함',tk:'PS',sv:g[3]+c[2]*.5,why:'관성과 토의 양'},
+    {n:'자기 중심',tk:'SD',sv:a.strength==='신강'?3:a.strength==='신약'?0.5:1.75,why:'일간의 강약(간이 판정)'},
+    {n:'함께하는 힘',tk:'CO',sv:c[0]*.5+g[2]*.5+g[1]*.5,why:'목, 재성, 식상'},
+    {n:'의미와 몰입',tk:'ST',sv:c[4]*.5+g[4]*.75,why:'수와 인성'}
+  ].map(x=>{const sl=lvl(x.sv),tv=t[x.tk],tl=lv(tv),d=TCI.find(q=>q.k===x.tk);let tag,txt;
+    if(sl===tl){tag=['t-same','같은 방향'];txt=sl===1?`사주와 검사 결과 모두 ${d.n}을 중간 정도로 보여 한쪽으로 치우치지 않은 편입니다.`:`사주의 상징(${x.why})과 실제 측정된 ${d.n}이 모두 ${LV[tl]} 쪽을 가리킵니다. 스스로도 익숙하게 느끼는 모습일 가능성이 큽니다.`}
+    else if(Math.abs(sl-tl)===2){tag=['t-diff','엇갈림'];txt=sl>tl?`사주는 이 기운이 두드러진다고 보지만 실제 ${d.n}은 ${tv}로 낮습니다. 상징으로는 가능성이 있어도 지금의 기질로는 드러나지 않는 셈이니, 행동을 예측할 때는 검사 결과 쪽을 믿는 편이 정확합니다.`:`사주에서는 이 기운이 적은데 실제 ${d.n}은 ${tv}로 높습니다. 타고난 상징보다 살아오며 다져진 실제 기질이 더 뚜렷한 경우입니다.`}
+    else{tag=['t-mid','약간 다름'];txt=`사주(${x.why}) 쪽은 ${LV[sl]}, 검사의 ${d.n}은 ${LV[tl]}(${tv})로 한 단계 차이가 납니다. 상황에 따라 두 모습이 번갈아 나타날 수 있습니다.`}
+    return {...x,tag,txt,sl,tv}});
+}
+
+function tempType(t){const h=k=>t[k]>=50;const key=(h('NS')?'H':'L')+(h('HA')?'H':'L')+(h('RD')?'H':'L');
+  return {HLH:'열정적인 사교형',HLL:'대담한 모험형',HHL:'예민한 탐색형',HHH:'민감한 갈등형',LLH:'느긋한 신뢰형',LLL:'침착한 독립형',LHL:'신중한 분석형',LHH:'조심스러운 배려형'}[key]}
+
+function read(){const s={};['bd','bt'].forEach(k=>s[k]=$(k).value);['noTime','lmt','dst','ya','leap'].forEach(k=>s[k]=$(k).checked);s.lon=parseFloat($('lon').value)||127;s.cal=$('calL').checked?'L':'S';s.sex=$('sexF').checked?'F':'M';['lY','lM','lD'].forEach(k=>s[k]=parseInt($(k).value)||'');TCI.forEach(d=>s[d.k]=+$(d.k).value);return s}
+function fill(s){['bd','bt'].forEach(k=>$(k).value=s[k]);['noTime','lmt','dst','ya','leap'].forEach(k=>$(k).checked=!!s[k]);$('lon').value=s.lon;$(s.cal==='L'?'calL':'calS').checked=true;$(s.sex==='F'?'sexF':'sexM').checked=true;['lY','lM','lD'].forEach(k=>$(k).value=s[k]);TCI.forEach(d=>$(d.k).value=s[d.k])}
+function syncCal(){const L=$('calL').checked;$('solarBox').hidden=L;$('lunarBox').hidden=!L;const n=$('lunNote');n.classList.remove('bad');
+  if(L){const y=+$('lY').value,m=+$('lM').value,d=+$('lD').value;if(!y||!m||!d){n.textContent='음력 연, 월, 일을 모두 넣어 주세요.';n.classList.add('bad');return}
+    const iso=toSolar(y,m,d,$('leap').checked);if(!iso){n.textContent=$('leap').checked?'그해에는 '+m+'월 윤달이 없습니다. 윤달 체크를 확인해 주세요.':(y>2050?'음력은 2050년까지 지원합니다.':'없는 날짜입니다. 그달이 29일까지인지 확인해 주세요.');n.classList.add('bad');return}
+    $('bd').value=iso;n.textContent='양력으로 '+iso.replace(/-/g,'.')+' 입니다.'}
+  else{const l=toLunar($('bd').value);if(l){$('lY').value=l.year;$('lM').value=l.month;$('lD').value=l.day;$('leap').checked=!!l.intercalation;n.textContent='음력으로 '+l.year+'.'+String(l.month).padStart(2,'0')+'.'+String(l.day).padStart(2,'0')+(l.intercalation?' (윤달)':'')+' 입니다.'}else n.textContent=''}}
+
+let plain='',src='sample';
+function render(){
+  syncCal();
+  const s=read();TCI.forEach(d=>$('o'+d.k).textContent=s[d.k]);
+  $('bt').disabled=s.noTime;
+  try{localStorage.setItem(KEY,JSON.stringify({...s,src}))}catch(e){}
+  sampleLock=false;$('srcNote').textContent=src==='quiz'?'간이 검사 결과입니다. 0~100 환산 점수.':src==='manual'?'직접 입력한 점수입니다.':'예시 점수입니다. 간이 검사에 답하면 바뀝니다.';$('cta').hidden=location.hash==='#test'||src!=='sample';
+  if(!s.bd)return;
+  const r=calc(s),a=analyse(r);
+  const labs=['시주','일주','월주','년주'];
+  $('pillars').innerHTML=r.p.map(([st,b],i)=>{
+    const tile=(x,isStem)=>{if(x===null)return '<div class="ch empty">?</div>';const e=isStem?Math.floor(x/2):BEL[x];return `<div class="ch e${e}">${isStem?STH[x]:BRH[x]}<small>${isStem?ST[x]:BR[x]}·${EN[e]}</small></div>`};
+    const gs=st===null?'':(i===1?'일간(나)':GODS[rel(a.dsE,Math.floor(st/2))]);
+    const gb=b===null?'':GODS[rel(a.dsE,BEL[b])];
+    return `<div class="pil${i===1?' day':''}"><div class="lab">${labs[i]}</div><div class="gods">${gs}</div>${tile(st,true)}${tile(b,false)}<div class="gods">${gb}</div></div>`}).join('');
+  const dm=r.p[1][0];
+  $('cTitle').textContent=`일간 ${STH[dm]}(${ST[dm]}${EN[a.dsE]}) · ${a.strength}`;
+  const lu=toLunar(s.bd);
+  $('cInfo').textContent=`${lu?'음력 '+lu.year+'.'+String(lu.month).padStart(2,'0')+'.'+String(lu.day).padStart(2,'0')+(lu.intercalation?'(윤)':'')+' · ':''}보정 시각 ${s.noTime?r.localStr.slice(0,10):r.localStr}${r.inKst830?' · UTC+8:30 시기':''}`;
+  $('warn').hidden=!r.near;$('warn').textContent='절기가 바뀌는 시각 근처에 태어났습니다. 월주나 년주가 달라질 수 있으니 만세력으로 한 번 더 확인해 주세요.';
+  const tot=a.cnt.reduce((x,y)=>x+y,0);
+  $('elems').innerHTML=a.cnt.map((c,e)=>`<div class="bar"><span>${EN[e]} ${EH[e]}</span><div class="track"><div class="fill e${e}" style="width:${c/tot*100}%"></div></div><b>${c}</b></div>`).join('');
+  const most=a.cnt.indexOf(Math.max(...a.cnt)),none=a.cnt.map((c,e)=>c===0?e:-1).filter(e=>e>=0);
+  $('elemNote').textContent=`가장 많은 기운은 ${EN[most]}${none.length?`, 없는 기운은 ${none.map(e=>EN[e]).join('·')}`:', 다섯 기운이 모두 있습니다'}.`;
+  $('tciBars').innerHTML=TCI.map(d=>`<div class="bar"><span>${d.n}</span><div class="track"><div class="fill" style="width:${s[d.k]}%;background:var(--${d.t?'water':'ink'})"></div><div class="mid"></div></div><b>${s[d.k]}</b></div>`).join('');
+  const tt=tempType(s),mat=(s.SD>=50&&s.CO>=50)?'자율성과 연대감이 모두 받쳐 주어 기질을 잘 다루는 성격 기반이 있습니다':(s.SD<50&&s.CO<50)?'자율성과 연대감이 함께 낮아 기질에 끌려다니기 쉬운 시기일 수 있습니다':s.SD<50?'연대감은 좋지만 자율성이 상대적으로 낮아 스스로 방향을 정하는 힘을 기르는 것이 과제입니다':'자율성은 좋지만 연대감이 상대적으로 낮아 타인과 보조를 맞추는 연습이 과제입니다';
+  const cr=crossRules(a,s),same=cr.filter(x=>x.tag[1]==='같은 방향').length,diff=cr.filter(x=>x.tag[1]==='엇갈림');
+  const dw=daewoon(r,s.sex),cur=dw.list.find(x=>x.now);
+  const dwg=x=>[GODS[rel(a.dsE,Math.floor(x.s/2))],GODS[rel(a.dsE,BEL[x.b])]];
+  const sd=dw.startDate;
+  $('dwInfo').textContent=`대운수 ${dw.num} · ${dw.fwd?'순행':'역행'}(${['양','음'][r.p[3][0]%2]}년생 ${s.sex==='M'?'남성':'여성'}) · 태어나고 약 ${dw.offset} 뒤인 ${sd.getUTCFullYear()}년 ${sd.getUTCMonth()+1}월 무렵 첫 대운이 시작됩니다.${s.noTime?' 출생 시간을 몰라 정오 기준으로 계산했습니다.':''}`;
+  const mini=(x,isStem)=>{const e=isStem?Math.floor(x/2):BEL[x];return `<div class="ch e${e}">${isStem?STH[x]:BRH[x]}</div>`};
+  $('dwRow').innerHTML=dw.list.map(x=>{const g=dwg(x);return `<div class="dwc${x.now?' now':''}"><div class="badge">${x.now?'지금':''}</div><div class="age">${x.age}</div><div class="yr">${x.year}~</div><div class="gods">${g[0]}</div>${mini(x.s,true)}${mini(x.b,false)}<div class="gods">${g[1]}</div></div>`}).join('');
+  const dwCard=(x,label)=>{const g=dwg(x),gb=rel(a.dsE,BEL[x.b]),gs=rel(a.dsE,Math.floor(x.s/2)),tie=DWTIE[gb],tv=s[tie.k],tl=lv(tv),tn=TCI.find(q=>q.k===tie.k).n;
+    const tieTxt=tl===2?tie.h:tl===0?tie.l:`${tn} 점수가 중간이라 이 시기의 흐름을 상황에 맞게 받아들이기 쉽습니다.`;
+    const p=`${STH[x.s]}${BRH[x.b]}(${ST[x.s]}${BR[x.b]}) 대운. 땅의 기운(지지)이 ${GODS[gb]}이라 ${DWT[gb]}${gs!==gb?' 하늘의 기운(천간)은 '+GODS[gs]+'이라 '+DWK[gs]+'에 관한 흐름도 함께 들어옵니다.':''}`;
+    return {h:`${label} · ${x.year}년부터 (${x.age})`,p,tie:`검사와 함께 보면: ${tieTxt}`,meta:`이 시기와 연결해 본 척도 ${tn} ${tv}`}};
+  const nxt=cur?dw.list[dw.list.indexOf(cur)+1]:dw.list[0];
+  const dcs=[cur&&dwCard(cur,'지금 대운'),nxt&&dwCard(nxt,cur?'다음 대운':'첫 대운')].filter(Boolean);
+  $('dwCards').innerHTML=dcs.map(c=>`<div class="card"><h3>${c.h}</h3><p>${c.p}</p><p>${c.tie}</p><div class="meta">${c.meta}</div></div>`).join('');
+  const dwSum=cur?` 지금은 ${STH[cur.s]}${BRH[cur.b]} 대운으로, ${dwg(cur)[1]}의 흐름이 중심이 되는 10년입니다.`:'';
+  const sum=`사주에서는 ${STH[dm]}${EN[a.dsE]} 일간, 즉 ${DMS[dm]} 같은 사람으로 그려집니다. 검사로 본 기질은 ${tt}(자극추구 ${s.NS}·위험회피 ${s.HA}·사회적 민감성 ${s.RD})이며, ${mat}. 일곱 가지 관점 중 ${same}개에서 두 체계가 같은 방향을 가리켰${diff.length?`고, ${diff.map(x=>x.n).join(', ')}에서는 크게 엇갈렸습니다`:'고, 크게 엇갈린 곳은 없습니다'}.${dwSum}`;
+  $('summary').textContent=sum;
+  $('cross').innerHTML=cr.map(x=>`<div class="card"><h3>${x.n}<span class="tag ${x.tag[0]}">${x.tag[1]}</span></h3><p>${x.txt}</p><div class="meta">사주: ${x.why} → ${LV[x.sl]} · 검사 ${TCI.find(q=>q.k===x.tk).n} ${x.tv}</div></div>`).join('');
+  const sc=[{h:`일간 ${STH[dm]} ${ST[dm]}${EN[a.dsE]}`,p:DM[dm]},{h:`오행: ${EN[most]}이 가장 많음`,p:EX[most][0]+(none.length?' '+none.map(e=>EX[e][1]).join(' '):'')},{h:`십성 분포 · ${a.strength}`,p:a.god.map((c,i)=>`${GODS[i]} ${c}`).join(' · ')+'. '+GD[a.god.indexOf(Math.max(...a.god))]+' 이 기운이 가장 두드러집니다.'}];
+  $('sajuCards').innerHTML=sc.map(c=>`<div class="card"><h3>${c.h}</h3><p>${c.p}</p></div>`).join('');
+  $('tciCards').innerHTML=TCI.map(d=>{const l=lv(s[d.k]);return `<div class="card"><h3>${d.n} <span class="tag ${l===1?'t-mid':'t-same'}">${LV[l]} ${s[d.k]}</span></h3><p>${l===2?d.h:l===0?d.l:'양쪽 성향이 고르게 섞여 상황에 따라 번갈아 나타납니다. 높은 쪽: '+d.h.split('.')[0]+'. 낮은 쪽: '+d.l.split('.')[0]+'.'}</p><div class="meta">${d.t?'성격(후천적으로 성숙하는 영역)':'기질(타고난 정서 반응 경향)'}</div></div>`}).join('');
+  plain=['[한눈에]',sum,'','[두 관점이 만나는 지점]',...cr.map(x=>`- ${x.n} (${x.tag[1]}): ${x.txt}`),'','[사주]',...sc.map(c=>`- ${c.h}: ${c.p}`),'','[대운] '+$('dwInfo').textContent,...dcs.map(c=>`- ${c.h}: ${c.p} ${c.tie}`),'','[기질·성격 점수]',...TCI.map(d=>`- ${d.n} ${s[d.k]}`)].join('\n');
+}
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let sampleLock=true;if(saved&&saved.src)src=saved.src;fill(saved&&saved.bd?{...SAMPLE,...saved}:SAMPLE);
+$('tciSet').addEventListener('input',()=>{src='manual'});$('f').addEventListener('input',render);$('f').addEventListener('change',render);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{fill(SAMPLE);src='sample';sampleLock=true;render()});
+$('qs').innerHTML=QLIST.map(q=>`<li><p id="t${q.id}">${q.t}</p><div class="opts" role="radiogroup" aria-labelledby="t${q.id}">${OPT.map((o,v)=>`<label><input type="radio" name="${q.id}" value="${v+1}"${ans[q.id]===v+1?' checked':''}><span>${o}</span></label>`).join('')}</div></li>`).join('');
+const nDone=()=>QLIST.filter(q=>ans[q.id]).length;
+function qUpdate(){const n=nDone();$('qCount').textContent=`${n} / ${QLIST.length}`;$('qProg').style.width=n/QLIST.length*100+'%';$('qDone').disabled=$('qDone2').disabled=n<QLIST.length;try{localStorage.setItem(QKEY,JSON.stringify(ans))}catch(e){}}
+function scores(){const o={};KS.forEach(k=>{const v=QLIST.filter(q=>q.k===k).map(q=>q.rev?6-ans[q.id]:ans[q.id]);o[k]=Math.round((v.reduce((a,b)=>a+b,0)/v.length-1)/4*100)});return o}
+$('qs').addEventListener('change',e=>{const t=e.target;if(t.type!=='radio')return;ans[t.name]=+t.value;qUpdate();
+  const li=t.closest('li').nextElementSibling;if(li&&!li.querySelector('input:checked')){const r=li.getBoundingClientRect();if(r.bottom>innerHeight-40)li.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+const finish=()=>{const sc=scores();TCI.forEach(d=>$(d.k).value=sc[d.k]);src='quiz';render();location.hash='result';scrollTo(0,0)};
+$('qDone').addEventListener('click',finish);$('qDone2').addEventListener('click',finish);
+$('qClear').addEventListener('click',()=>{ans={};$('qs').querySelectorAll('input').forEach(i=>i.checked=false);qUpdate()});
+function route(){const q=location.hash==='#test';$('quiz').hidden=!q;$('resView').hidden=q;$('cta').hidden=q||src!=='sample';$('tabTest').toggleAttribute('aria-current',q);$('tabRes').toggleAttribute('aria-current',!q);if(q)$('tabTest').setAttribute('aria-current','page');else $('tabRes').setAttribute('aria-current','page')}
+addEventListener('hashchange',route);
+qUpdate();
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(plain);$('toast').textContent='풀이를 복사했습니다.'}catch(e){$('toast').textContent='복사가 막혀 있습니다. 화면의 글을 직접 선택해 주세요.'}});
+route();render();
+}
+</script>
+</body>
+</html>
