@@ -1,12 +1,12 @@
 {
   "name": "minds-destiny",
   "short_name": "minds-destin",
-  "description": "minds-destiny - 🔮 #8b5cf6 테마",
+  "description": "minds-destiny - ✨ #10b981 테마",
   "start_url": "./index.html",
   "display": "standalone",
   "scope": "./",
   "background_color": "#ffffff",
-  "theme_color": "#8b5cf6",
+  "theme_color": "#10b981",
   "icons": [
     {
       "src": "./icon-192.png",
